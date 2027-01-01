@@ -66,31 +66,32 @@
         }
     </style>
 </head>
-<body class="h-screen w-screen flex flex-col grid-bg">
+<body class="h-[100dvh] w-screen flex flex-col grid-bg overflow-hidden">
 
     <!-- 頂部導覽列 -->
-    <header class="z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#FFF8F0]/90 dark-panel border-b border-[#E8D5C4] shadow-sm backdrop-blur-sm">
-        <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-full bg-[#D97736] text-white flex items-center justify-center font-bold shadow-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+    <header class="z-20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-2 py-1.5 sm:px-3 sm:py-2 bg-[#FFF8F0]/90 dark-panel border-b border-[#E8D5C4] shadow-sm backdrop-blur-sm">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#D97736] text-white flex items-center justify-center font-bold shadow-sm shrink-0">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h2l2-7 4 14 4-10 2 3h4"/>
                 </svg>
             </div>
-            <button id="formulaBtn" class="px-3 py-1.5 rounded-xl bg-[#FDEBD0] hover:bg-[#FAD7A0] text-[#7E4A1E] text-sm font-medium border border-[#F5CBA7] transition shadow-sm">
+            <button id="formulaBtn" class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#FDEBD0] hover:bg-[#FAD7A0] text-[#7E4A1E] text-xs sm:text-sm font-medium border border-[#F5CBA7] transition shadow-sm whitespace-nowrap">
                 物理原理
             </button>
         </div>
 
-        <div class="flex items-center flex-wrap gap-2">
+        <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
             <!-- 右上角場景下拉選單 -->
-            <select id="sceneSelect" class="px-3 py-1.5 rounded-xl bg-[#FFFDF9] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]/50">
+            <label for="sceneSelect" class="text-xs sm:text-sm font-medium text-[#7E4A1E] whitespace-nowrap">切換場景</label>
+            <select id="sceneSelect" class="px-2 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#FFFDF9] text-[#5C3D2E] text-xs sm:text-sm font-medium border border-[#DFC6B2] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]/50">
                 <option value="guitar">吉他弦模型</option>
                 <option value="guitar6">六弦吉他模型</option>
                 <option value="tuningfork">音叉與空氣分子</option>
                 <option value="drum">大鼓與米粒跳動</option>
             </select>
 
-            <button id="themeBtn" title="切換護眼配色" aria-label="切換護眼配色" class="px-2.5 py-1.5 rounded-xl bg-[#F4E4D4] hover:bg-[#EAD2BC] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] transition flex items-center justify-center">
+            <button id="themeBtn" title="切換護眼配色" aria-label="切換護眼配色" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#F4E4D4] hover:bg-[#EAD2BC] text-[#5C3D2E] text-xs sm:text-sm font-medium border border-[#DFC6B2] transition flex items-center justify-center">
                 <svg id="moonIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
                 </svg>
@@ -100,102 +101,109 @@
                 </svg>
             </button>
 
-            <div class="px-2.5 py-1.5 rounded-xl bg-[#FDEBD0] text-[#8C4A1C] text-sm font-bold border border-[#F5CBA7]" id="ampBadge">
+            <div class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#FDEBD0] text-[#8C4A1C] text-xs sm:text-sm font-bold border border-[#F5CBA7]" id="ampBadge">
                 60%
             </div>
 
-            <button id="soundToggleBtn" class="px-3 py-1.5 rounded-xl bg-[#E8F5E9] hover:bg-[#D4ECD6] text-[#2E7D32] text-sm font-medium border border-[#C8E6C9] transition">
+            <button id="soundToggleBtn" class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#E8F5E9] hover:bg-[#D4ECD6] text-[#2E7D32] text-xs sm:text-sm font-medium border border-[#C8E6C9] transition whitespace-nowrap">
                 音效開
             </button>
 
-            <button id="snapshotBtn" class="px-3 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] transition">
+            <button id="snapshotBtn" class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-xs sm:text-sm font-medium border border-[#DFC6B2] transition whitespace-nowrap">
                 拍照
             </button>
 
-            <button id="settingsBtn" class="px-3 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] transition">
+            <button id="settingsBtn" class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-xs sm:text-sm font-medium border border-[#DFC6B2] transition whitespace-nowrap">
                 設定
             </button>
         </div>
     </header>
 
     <!-- 主畫布區域 -->
-    <main class="relative flex-1 w-full overflow-hidden">
+    <main class="relative flex-1 min-h-0 w-full overflow-hidden">
         <canvas id="simCanvas"></canvas>
 
         <!-- 右上角場景操作提示卡 -->
-        <div class="pointer-events-none absolute right-3 top-3 max-w-xs bg-[#FFF8F0]/90 border border-[#E8D5C4] rounded-2xl p-3 shadow-md backdrop-blur-sm">
-            <div class="flex items-center gap-1.5 mb-1">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#D97736]"></span>
-                <h2 id="sceneTipTitle" class="text-sm font-bold text-[#7E4A1E]">吉他弦模型</h2>
+        <div class="pointer-events-none absolute right-2 top-2 sm:right-3 sm:top-3 max-w-[200px] sm:max-w-xs bg-[#FFF8F0]/90 border border-[#E8D5C4] rounded-2xl p-2 sm:p-3 shadow-md backdrop-blur-sm">
+            <div class="flex items-center gap-1.5 mb-0.5 sm:mb-1">
+                <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#D97736] shrink-0"></span>
+                <h2 id="sceneTipTitle" class="text-xs sm:text-sm font-bold text-[#7E4A1E]">吉他弦模型</h2>
             </div>
-            <p id="sceneTipDesc" class="text-xs text-[#6E4F3A] leading-relaxed">
+            <p id="sceneTipDesc" class="text-[11px] sm:text-xs text-[#6E4F3A] leading-snug sm:leading-relaxed">
                 用滑鼠或手指上下拉動吉他弦，放開後拉越開振幅與聲音越大。
             </p>
         </div>
 
-        <!-- 左下角浮水印 -->
-        <div class="pointer-events-none absolute left-3 bottom-3 rounded-2xl px-4 py-2.5 border border-[#E59838] shadow-md" style="background: linear-gradient(135deg, #FFF5D6 0%, #FAD66A 100%);">
-            <div class="text-base font-bold text-[#7A3B0C] leading-tight">BD-Lab+</div>
-            <div class="text-xs font-medium text-[#7A3B0C] mt-0.5">本互動模擬由AI輔助生成，引用或改作請註明出處</div>
-        </div>
-
-        <!-- 右下角數據按鈕 -->
-        <button id="toggleDataBtn" class="absolute right-3 bottom-3 px-3 py-2 rounded-2xl bg-[#FFF8F0]/95 hover:bg-[#FDEBD0] text-[#7E4A1E] text-sm font-bold border border-[#E8D5C4] shadow-md transition flex items-center gap-1.5">
-            <span>▲ 數據與波形</span>
-        </button>
-
-        <!-- 右下角可展開的即時數據與示波器面板 -->
-        <div id="dataPanel" class="hidden absolute right-3 bottom-14 w-72 bg-[#FFF8F0]/95 border border-[#E8D5C4] rounded-2xl p-3 shadow-xl backdrop-blur-sm">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-[#7E4A1E]">即時聲波示波器</span>
-                <span id="dbDisplay" class="text-xs font-bold text-[#D97736]">0 dB</span>
-            </div>
-            <div class="w-full h-24 rounded-xl bg-[#FDF6EC] border border-[#E8D5C4] overflow-hidden mb-2">
-                <canvas id="waveCanvas"></canvas>
-            </div>
-            <div class="grid grid-cols-2 gap-2 text-xs text-[#6E4F3A]">
-                <div class="bg-[#FDF6EC] rounded-lg p-1.5 border border-[#E8D5C4] text-center">
-                    <div class="opacity-75">目前振幅</div>
-                    <div id="ampDataText" class="font-bold text-[#7E4A1E]">0%</div>
-                </div>
-                <div class="bg-[#FDF6EC] rounded-lg p-1.5 border border-[#E8D5C4] text-center">
-                    <div class="opacity-75">振動頻率</div>
-                    <div id="freqDataText" class="font-bold text-[#7E4A1E]">262 Hz</div>
-                </div>
-            </div>
-        </div>
-
         <!-- Toast 訊息提示 -->
-        <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-[#5C3D2E]/90 text-[#FFF8F0] text-xs font-medium shadow-md">
+        <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-[#5C3D2E]/90 text-[#FFF8F0] text-xs font-medium shadow-md whitespace-nowrap">
             提示訊息
         </div>
     </main>
 
-    <!-- 底部控制工具列（透明底，直接顯示底圖） -->
-    <footer class="z-20 flex flex-wrap items-center justify-center gap-2 px-3 py-2.5 bg-transparent">
-        <button data-preset="25" class="preset-btn px-3 py-1.5 rounded-xl bg-[#FDEBD0] hover:bg-[#FAD7A0] text-[#7E4A1E] text-sm font-medium border border-[#F5CBA7] shadow-sm transition">
-            輕輕
-        </button>
-        <button data-preset="60" class="preset-btn px-3 py-1.5 rounded-xl bg-[#FAD7A0] hover:bg-[#F5CBA7] text-[#7E4A1E] text-sm font-medium border border-[#E5B88B] shadow-sm transition">
-            中等
-        </button>
-        <button data-preset="95" class="preset-btn px-3 py-1.5 rounded-xl bg-[#F5B041] hover:bg-[#EB984E] text-white text-sm font-medium border border-[#DC7633] shadow-sm transition">
-            大力
-        </button>
+    <!-- 底部控制區（透明底，浮水印靠最左下角，響應式適配手機/平板/電腦） -->
+    <footer class="z-20 w-full flex flex-col gap-1.5 px-2 pb-2 pt-1 sm:px-3 sm:pb-2.5 lg:flex-row lg:items-end lg:justify-between bg-transparent">
+        <!-- 控制按鈕列 -->
+        <div class="order-1 lg:order-2 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+            <button data-preset="25" class="preset-btn px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#FDEBD0] hover:bg-[#FAD7A0] text-[#7E4A1E] text-xs sm:text-sm font-medium border border-[#F5CBA7] shadow-sm transition">
+                輕輕
+            </button>
+            <button data-preset="60" class="preset-btn px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#FAD7A0] hover:bg-[#F5CBA7] text-[#7E4A1E] text-xs sm:text-sm font-medium border border-[#E5B88B] shadow-sm transition">
+                中等
+            </button>
+            <button data-preset="95" class="preset-btn px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#F5B041] hover:bg-[#EB984E] text-white text-xs sm:text-sm font-medium border border-[#DC7633] shadow-sm transition">
+                大力
+            </button>
 
-        <div class="h-6 w-px bg-[#DFC6B2] mx-1 hidden sm:block"></div>
+            <div class="h-5 w-px bg-[#DFC6B2] mx-0.5 hidden sm:block"></div>
 
-        <button id="continuousBtn" class="px-3 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] shadow-sm transition">
-            連續振動
-        </button>
+            <button id="continuousBtn" class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-xs sm:text-sm font-medium border border-[#DFC6B2] shadow-sm transition">
+                連續振動
+            </button>
 
-        <button id="triggerBtn" class="px-4 py-1.5 rounded-xl bg-[#4CAF50] hover:bg-[#43A047] text-white text-sm font-bold shadow-sm transition">
-            <span id="triggerBtnText">撥動吉他弦</span>
-        </button>
+            <button id="triggerBtn" class="px-3 py-1 sm:px-4 sm:py-1.5 rounded-xl bg-[#4CAF50] hover:bg-[#43A047] text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                <span id="triggerBtnText">撥動吉他弦</span>
+            </button>
 
-        <button id="stopBtn" class="px-4 py-1.5 rounded-xl bg-[#E57373] hover:bg-[#EF5350] text-white text-sm font-bold shadow-sm transition">
-            停止振動
-        </button>
+            <button id="stopBtn" class="px-3 py-1 sm:px-4 sm:py-1.5 rounded-xl bg-[#E57373] hover:bg-[#EF5350] text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                停止振動
+            </button>
+        </div>
+
+        <!-- 最底層左右兩側：左下角浮水印 + 右下角數據面板 -->
+        <div class="order-2 flex items-end justify-between gap-2 w-full lg:w-auto lg:contents">
+            <!-- 左下角浮水印（緊靠畫面最底部） -->
+            <div class="lg:order-1 pointer-events-none rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 border border-[#E59838] shadow-md max-w-[62vw] sm:max-w-none" style="background: linear-gradient(135deg, #FFF5D6 0%, #FAD66A 100%);">
+                <div class="text-xs sm:text-sm font-bold text-[#7A3B0C] leading-tight">BD-Lab+</div>
+                <div class="text-[10px] sm:text-xs font-medium text-[#7A3B0C] mt-0.5 leading-tight">本互動模擬由AI輔助生成，引用或改作請註明出處</div>
+            </div>
+
+            <!-- 右下角數據按鈕與展開面板 -->
+            <div class="lg:order-3 relative shrink-0">
+                <button id="toggleDataBtn" class="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl sm:rounded-2xl bg-[#FFF8F0]/95 hover:bg-[#FDEBD0] text-[#7E4A1E] text-xs sm:text-sm font-bold border border-[#E8D5C4] shadow-md transition flex items-center gap-1 whitespace-nowrap">
+                    <span>▲ 數據與波形</span>
+                </button>
+
+                <div id="dataPanel" class="hidden absolute right-0 bottom-11 sm:bottom-12 w-72 max-w-[calc(100vw-1rem)] bg-[#FFF8F0]/95 border border-[#E8D5C4] rounded-2xl p-3 shadow-xl backdrop-blur-sm z-30">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-[#7E4A1E]">即時聲波示波器</span>
+                        <span id="dbDisplay" class="text-xs font-bold text-[#D97736]">0 dB</span>
+                    </div>
+                    <div class="w-full h-24 rounded-xl bg-[#FDF6EC] border border-[#E8D5C4] overflow-hidden mb-2">
+                        <canvas id="waveCanvas"></canvas>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-[#6E4F3A]">
+                        <div class="bg-[#FDF6EC] rounded-lg p-1.5 border border-[#E8D5C4] text-center">
+                            <div class="opacity-75">目前振幅</div>
+                            <div id="ampDataText" class="font-bold text-[#7E4A1E]">0%</div>
+                        </div>
+                        <div class="bg-[#FDF6EC] rounded-lg p-1.5 border border-[#E8D5C4] text-center">
+                            <div class="opacity-75">振動頻率</div>
+                            <div id="freqDataText" class="font-bold text-[#7E4A1E]">262 Hz</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </footer>
 
     <!-- 物理原理彈窗 -->
@@ -559,11 +567,21 @@
             return '大鼓';
         }
 
+        function updatePresetBtnUI() {
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const isSelected = Number(btn.dataset.preset) === targetAmpPercent;
+                btn.className = isSelected
+                    ? 'preset-btn px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#5C3D2E] hover:bg-[#4A3024] text-[#FFF8F0] text-xs sm:text-sm font-bold border border-[#5C3D2E] shadow-sm transition'
+                    : 'preset-btn px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-xs sm:text-sm font-medium border border-[#DFC6B2] shadow-sm transition';
+            });
+        }
+
         function syncAmpUI(val) {
             targetAmpPercent = val;
             ampBadge.textContent = `${val}%`;
             settingsAmpSlider.value = val;
             settingsAmpVal.textContent = `${val}%`;
+            updatePresetBtnUI();
         }
 
         function updateContinuousBtnUI() {
@@ -602,14 +620,15 @@
 
         // ---------- 六弦吉他佈局與音高計算 ----------
         function getSixStringLayout(w, h) {
-            const dockX = Math.max(38, Math.min(56, w * 0.065));
-            const leftX = Math.max(114, w * 0.155);
-            const rightX = Math.min(w - 78, w * 0.88);
+            const isCompact = w < 540;
+            const dockX = isCompact ? 28 : Math.max(38, Math.min(56, w * 0.065));
+            const leftX = isCompact ? 92 : Math.max(114, w * 0.155);
+            const rightX = isCompact ? Math.max(leftX + 120, w - 56) : Math.min(w - 78, w * 0.88);
             const totalLen = rightX - leftX;
             const fretboardEndX = leftX + totalLen * 0.62;
-            const boardTop = Math.max(66, h * 0.18);
-            const boardBottom = Math.min(h - 76, h * 0.80);
-            const boardH = Math.max(160, boardBottom - boardTop);
+            const boardTop = Math.max(isCompact ? 42 : 48, h * 0.14);
+            const boardBottom = Math.min(h - 22, h * 0.88);
+            const boardH = Math.max(140, boardBottom - boardTop);
             const spacing = boardH / 6;
             const getStringY = (i) => boardTop + (i + 0.5) * spacing;
             const getDockY = (i) => boardTop + (i + 0.5) * spacing;
@@ -1649,7 +1668,7 @@
         canvas.addEventListener('pointercancel', releasePointer);
 
         // ---------- UI 事件綁定 ----------
-        window.addEventListener('resize', resizeCanvases);
+        window.addEventListener('resize', () => applyUiScale(uiScale));
 
         sceneSelect.addEventListener('change', (e) => {
             currentScene = e.target.value;
@@ -1667,7 +1686,7 @@
             btn.addEventListener('click', () => {
                 const val = Number(btn.dataset.preset);
                 syncAmpUI(val);
-                triggerVibration(val / 100);
+                showToast(`已選擇力道：${btn.textContent.trim()}（${val}%）`);
             });
         });
 
@@ -1795,7 +1814,8 @@
 
         function applyUiScale(pct) {
             uiScale = Math.max(85, Math.min(140, pct));
-            document.documentElement.style.fontSize = `${(16 * uiScale) / 100}px`;
+            const basePx = window.innerWidth < 640 ? 14 : 16;
+            document.documentElement.style.fontSize = `${(basePx * uiScale) / 100}px`;
             settingsTextScaleVal.textContent = `${uiScale}%`;
             textScaleDownBtn.disabled = uiScale <= 85;
             textScaleUpBtn.disabled = uiScale >= 140;
@@ -1822,6 +1842,7 @@
             initParticles();
             resizeCanvases();
             updateSceneUI();
+            updatePresetBtnUI();
             requestAnimationFrame(animate);
         };
     </script>
