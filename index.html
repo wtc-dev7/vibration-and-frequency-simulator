@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>振動發聲與頻率模擬器(BD-Lab+)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #FDF6EC;
+            color: #5C3D2E;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        body.warm-night {
+            background-color: #2E231D;
+            color: #F5E6D3;
+        }
+        .grid-bg {
+            background-image:
+                linear-gradient(to right, rgba(217, 119, 54, 0.12) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(217, 119, 54, 0.12) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+        body.warm-night.grid-bg,
+        body.warm-night .grid-bg {
+            background-image:
+                linear-gradient(to right, rgba(247, 208, 138, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(247, 208, 138, 0.08) 1px, transparent 1px);
+        }
+        canvas {
+            touch-action: none;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* 自訂滑桿樣式 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 999px;
+            background: #E8D5C4;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #D97736;
+            cursor: pointer;
+            border: 2px solid #FFF8F0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col grid-bg">
+
+    <!-- 頂部導覽列 -->
+    <header class="z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#FFF8F0]/90 dark-panel border-b border-[#E8D5C4] shadow-sm backdrop-blur-sm">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-[#D97736] text-white flex items-center justify-center font-bold shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h2l2-7 4 14 4-10 2 3h4"/>
+                </svg>
+            </div>
+            <button id="formulaBtn" class="px-3 py-1.5 rounded-xl bg-[#FDEBD0] hover:bg-[#FAD7A0] text-[#7E4A1E] text-sm font-medium border border-[#F5CBA7] transition shadow-sm">
+                物理原理
+            </button>
+        </div>
+
+        <div class="flex items-center flex-wrap gap-2">
+            <!-- 右上角場景下拉選單 -->
+            <select id="sceneSelect" class="px-3 py-1.5 rounded-xl bg-[#FFFDF9] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]/50">
+                <option value="guitar">吉他弦模型</option>
+                <option value="guitar6">六弦吉他模型</option>
+                <option value="tuningfork">音叉與空氣分子</option>
+                <option value="drum">大鼓與米粒跳動</option>
+            </select>
+
+            <button id="themeBtn" title="切換護眼配色" aria-label="切換護眼配色" class="px-2.5 py-1.5 rounded-xl bg-[#F4E4D4] hover:bg-[#EAD2BC] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] transition flex items-center justify-center">
+                <svg id="moonIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                </svg>
+                <svg id="sunIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+                </svg>
+            </button>
+
+            <div class="px-2.5 py-1.5 rounded-xl bg-[#FDEBD0] text-[#8C4A1C] text-sm font-bold border border-[#F5CBA7]" id="ampBadge">
+                60%
+            </div>
+
+            <button id="soundToggleBtn" class="px-3 py-1.5 rounded-xl bg-[#E8F5E9] hover:bg-[#D4ECD6] text-[#2E7D32] text-sm font-medium border border-[#C8E6C9] transition">
+                音效開
+            </button>
+
+            <button id="snapshotBtn" class="px-3 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] transition">
+                拍照
+            </button>
+
+            <button id="settingsBtn" class="px-3 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] transition">
+                設定
+            </button>
+        </div>
+    </header>
+
+    <!-- 主畫布區域 -->
+    <main class="relative flex-1 w-full overflow-hidden">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- 右上角場景操作提示卡 -->
+        <div class="pointer-events-none absolute right-3 top-3 max-w-xs bg-[#FFF8F0]/90 border border-[#E8D5C4] rounded-2xl p-3 shadow-md backdrop-blur-sm">
+            <div class="flex items-center gap-1.5 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#D97736]"></span>
+                <h2 id="sceneTipTitle" class="text-sm font-bold text-[#7E4A1E]">吉他弦模型</h2>
+            </div>
+            <p id="sceneTipDesc" class="text-xs text-[#6E4F3A] leading-relaxed">
+                用滑鼠或手指上下拉動吉他弦，放開後拉越開振幅與聲音越大。
+            </p>
+        </div>
+
+        <!-- 左下角浮水印 -->
+        <div class="pointer-events-none absolute left-3 bottom-3 rounded-2xl px-4 py-2.5 border border-[#E59838] shadow-md" style="background: linear-gradient(135deg, #FFF5D6 0%, #FAD66A 100%);">
+            <div class="text-base font-bold text-[#7A3B0C] leading-tight">BD-Lab+</div>
+            <div class="text-xs font-medium text-[#7A3B0C] mt-0.5">本互動模擬由AI輔助生成，引用或改作請註明出處</div>
+        </div>
+
+        <!-- 右下角數據按鈕 -->
+        <button id="toggleDataBtn" class="absolute right-3 bottom-3 px-3 py-2 rounded-2xl bg-[#FFF8F0]/95 hover:bg-[#FDEBD0] text-[#7E4A1E] text-sm font-bold border border-[#E8D5C4] shadow-md transition flex items-center gap-1.5">
+            <span>▲ 數據與波形</span>
+        </button>
+
+        <!-- 右下角可展開的即時數據與示波器面板 -->
+        <div id="dataPanel" class="hidden absolute right-3 bottom-14 w-72 bg-[#FFF8F0]/95 border border-[#E8D5C4] rounded-2xl p-3 shadow-xl backdrop-blur-sm">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-[#7E4A1E]">即時聲波示波器</span>
+                <span id="dbDisplay" class="text-xs font-bold text-[#D97736]">0 dB</span>
+            </div>
+            <div class="w-full h-24 rounded-xl bg-[#FDF6EC] border border-[#E8D5C4] overflow-hidden mb-2">
+                <canvas id="waveCanvas"></canvas>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs text-[#6E4F3A]">
+                <div class="bg-[#FDF6EC] rounded-lg p-1.5 border border-[#E8D5C4] text-center">
+                    <div class="opacity-75">目前振幅</div>
+                    <div id="ampDataText" class="font-bold text-[#7E4A1E]">0%</div>
+                </div>
+                <div class="bg-[#FDF6EC] rounded-lg p-1.5 border border-[#E8D5C4] text-center">
+                    <div class="opacity-75">振動頻率</div>
+                    <div id="freqDataText" class="font-bold text-[#7E4A1E]">262 Hz</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast 訊息提示 -->
+        <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-[#5C3D2E]/90 text-[#FFF8F0] text-xs font-medium shadow-md">
+            提示訊息
+        </div>
+    </main>
+
+    <!-- 底部控制工具列（透明底，直接顯示底圖） -->
+    <footer class="z-20 flex flex-wrap items-center justify-center gap-2 px-3 py-2.5 bg-transparent">
+        <button data-preset="25" class="preset-btn px-3 py-1.5 rounded-xl bg-[#FDEBD0] hover:bg-[#FAD7A0] text-[#7E4A1E] text-sm font-medium border border-[#F5CBA7] shadow-sm transition">
+            輕輕
+        </button>
+        <button data-preset="60" class="preset-btn px-3 py-1.5 rounded-xl bg-[#FAD7A0] hover:bg-[#F5CBA7] text-[#7E4A1E] text-sm font-medium border border-[#E5B88B] shadow-sm transition">
+            中等
+        </button>
+        <button data-preset="95" class="preset-btn px-3 py-1.5 rounded-xl bg-[#F5B041] hover:bg-[#EB984E] text-white text-sm font-medium border border-[#DC7633] shadow-sm transition">
+            大力
+        </button>
+
+        <div class="h-6 w-px bg-[#DFC6B2] mx-1 hidden sm:block"></div>
+
+        <button id="continuousBtn" class="px-3 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] shadow-sm transition">
+            連續振動
+        </button>
+
+        <button id="triggerBtn" class="px-4 py-1.5 rounded-xl bg-[#4CAF50] hover:bg-[#43A047] text-white text-sm font-bold shadow-sm transition">
+            <span id="triggerBtnText">撥動吉他弦</span>
+        </button>
+
+        <button id="stopBtn" class="px-4 py-1.5 rounded-xl bg-[#E57373] hover:bg-[#EF5350] text-white text-sm font-bold shadow-sm transition">
+            停止振動
+        </button>
+    </footer>
+
+    <!-- 物理原理彈窗 -->
+    <div id="formulaModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+        <div class="bg-[#FFF8F0] border border-[#E8D5C4] rounded-2xl max-w-md w-full p-5 shadow-2xl text-[#5C3D2E]">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-[#7E4A1E]">聲音與振動的物理原理</h3>
+                <button id="closeFormulaBtn" class="text-[#8C6D58] hover:text-[#5C3D2E] text-xl font-bold">&times;</button>
+            </div>
+            <ul class="space-y-2.5 text-sm leading-relaxed">
+                <li><strong>1. 聲音由振動產生：</strong> 撥動吉他弦、敲擊音叉或大鼓時，物體會來回振動，進而推動周圍的空氣產生聲波。</li>
+                <li><strong>2. 振幅決定音量（響度）：</strong> 物體偏離平衡位置的最大距離稱為「振幅」。<strong>振動越強（振幅越大），聲音越大聲</strong>，分貝數越高。</li>
+                <li><strong>3. 簡單振動公式：</strong> <span class="font-mono bg-[#FDEBD0] px-1.5 py-0.5 rounded">y(t) = A · sin(2πft)</span>，其中 <strong>A</strong> 是振幅（影響音量），<strong>f</strong> 是頻率（影響音調高低）。</li>
+            </ul>
+            <button id="okFormulaBtn" class="mt-4 w-full py-2 rounded-xl bg-[#D97736] hover:bg-[#C46628] text-white font-bold transition">
+                我知道了
+            </button>
+        </div>
+    </div>
+
+    <!-- 設定彈窗（改為右上角下拉面板） -->
+    <div id="settingsModal" class="hidden fixed top-14 right-3 z-50 w-80 max-w-[calc(100vw-1.5rem)] bg-[#FFF8F0]/95 border border-[#E8D5C4] rounded-2xl p-4 shadow-2xl text-[#5C3D2E] backdrop-blur-sm">
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#E8D5C4]">
+            <h3 class="text-base font-bold text-[#7E4A1E] tracking-wide">模擬參數與顯示設定</h3>
+            <button id="closeSettingsBtn" title="關閉設定" class="px-3 py-1 rounded-full bg-[#E53935] hover:bg-[#C62828] text-white flex items-center gap-1 text-xs font-bold shadow-sm transition">
+                <span>關閉</span>
+                <span class="text-sm leading-none">&times;</span>
+            </button>
+        </div>
+        <div class="space-y-5">
+            <div>
+                <div class="flex items-center justify-between text-sm mb-2">
+                    <span class="font-bold text-[#5C3D2E]">預設振動力道（振幅）</span>
+                    <span id="settingsAmpVal" class="font-bold text-[#D97736]">60%</span>
+                </div>
+                <input id="settingsAmpSlider" type="range" min="10" max="100" value="60" class="w-full">
+            </div>
+            <div>
+                <div class="flex items-center justify-between text-sm mb-2">
+                    <span class="font-bold text-[#5C3D2E]">音調頻率（Hz）</span>
+                    <span id="settingsFreqVal" class="font-bold text-[#D97736]">262 Hz</span>
+                </div>
+                <input id="settingsFreqSlider" type="range" min="80" max="660" value="262" class="w-full">
+            </div>
+            <div class="flex items-center justify-between text-sm">
+                <span class="font-bold text-[#5C3D2E]">介面文字大小</span>
+                <div class="flex items-center gap-2">
+                    <button id="textScaleDownBtn" type="button" title="縮小文字" class="w-8 h-8 rounded-lg bg-[#FDEBD0] hover:bg-[#FAD7A0] disabled:opacity-40 text-[#7E4A1E] font-bold text-base border border-[#F5CBA7] transition flex items-center justify-center">−</button>
+                    <span id="settingsTextScaleVal" class="w-12 text-center font-bold text-[#D97736]">115%</span>
+                    <button id="textScaleUpBtn" type="button" title="放大文字" class="w-8 h-8 rounded-lg bg-[#FDEBD0] hover:bg-[#FAD7A0] disabled:opacity-40 text-[#7E4A1E] font-bold text-base border border-[#F5CBA7] transition flex items-center justify-center">+</button>
+                </div>
+            </div>
+        </div>
+        <button id="okSettingsBtn" class="mt-5 w-full py-2 rounded-xl bg-[#D97736] hover:bg-[#C46628] text-white text-sm font-bold shadow-sm transition">
+            完成設定
+        </button>
+    </div>
+
+    <!-- iOS/iPad 相簿儲存預覽彈窗 -->
+    <div id="snapshotPreviewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        <div class="bg-[#FFF8F0] border border-[#E8D5C4] rounded-2xl max-w-lg w-full p-4 shadow-2xl text-[#5C3D2E]">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-base font-bold text-[#7E4A1E]">長按圖片即可儲存至相簿</h3>
+                <button id="closeSnapshotModalBtn" class="px-3 py-1 rounded-full bg-[#E53935] hover:bg-[#C62828] text-white text-xs font-bold">關閉</button>
+            </div>
+            <p class="text-xs text-[#6E4F3A] mb-3">在 iPhone / iPad 上請長按下方圖片，選擇「加入『照片』」或「儲存影像」。</p>
+            <div class="rounded-xl overflow-hidden border border-[#E8D5C4] bg-[#FDF6EC]">
+                <img id="snapshotPreviewImg" alt="模擬畫面截圖" class="w-full h-auto block" style="-webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto;">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---------- DOM 元素 ----------
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const waveCanvas = document.getElementById('waveCanvas');
+        const waveCtx = waveCanvas.getContext('2d');
+
+        const sceneSelect = document.getElementById('sceneSelect');
+        const themeBtn = document.getElementById('themeBtn');
+        const ampBadge = document.getElementById('ampBadge');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const snapshotBtn = document.getElementById('snapshotBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const formulaBtn = document.getElementById('formulaBtn');
+
+        const sceneTipTitle = document.getElementById('sceneTipTitle');
+        const sceneTipDesc = document.getElementById('sceneTipDesc');
+        const toggleDataBtn = document.getElementById('toggleDataBtn');
+        const dataPanel = document.getElementById('dataPanel');
+        const dbDisplay = document.getElementById('dbDisplay');
+        const ampDataText = document.getElementById('ampDataText');
+        const freqDataText = document.getElementById('freqDataText');
+        const toastEl = document.getElementById('toast');
+
+        const continuousBtn = document.getElementById('continuousBtn');
+        const triggerBtn = document.getElementById('triggerBtn');
+        const triggerBtnText = document.getElementById('triggerBtnText');
+        const stopBtn = document.getElementById('stopBtn');
+
+        const formulaModal = document.getElementById('formulaModal');
+        const settingsModal = document.getElementById('settingsModal');
+        const settingsAmpSlider = document.getElementById('settingsAmpSlider');
+        const settingsAmpVal = document.getElementById('settingsAmpVal');
+        const settingsFreqSlider = document.getElementById('settingsFreqSlider');
+        const settingsFreqVal = document.getElementById('settingsFreqVal');
+        const textScaleDownBtn = document.getElementById('textScaleDownBtn');
+        const textScaleUpBtn = document.getElementById('textScaleUpBtn');
+        const settingsTextScaleVal = document.getElementById('settingsTextScaleVal');
+
+        // ---------- 狀態變數 ----------
+        let currentScene = 'guitar'; // 'guitar' | 'guitar6' | 'tuningfork' | 'drum'
+        let sixStringMode = false;
+        let uiScale = 115; // 介面文字縮放百分比（預設放大至 115%）
+        let targetAmpPercent = 60;
+        let currentEnergy = 0; // 0 ~ 1
+        let frequency = 262; // Hz
+        let soundEnabled = true;
+        let continuousMode = false;
+        let continuousInterval = null;
+        let warmNightMode = false;
+        let simTime = 0;
+        let lastFrameTime = performance.now();
+        let toastTimer = null;
+
+        // 六弦吉他設定（標準調音：第6弦 E2 到第1弦 E4，依真實弦粗細與頻率設定）
+        const guitarStrings = [
+            { num: 6, note: 'E2', openFreq: 82.41, thickness: 5.8, energy: 0, pullOffset: 0, activeOsc1: null, activeOsc2: null, activeFilter: null, activeEndTime: 0 },
+            { num: 5, note: 'A2', openFreq: 110.00, thickness: 4.8, energy: 0, pullOffset: 0, activeOsc1: null, activeOsc2: null, activeFilter: null, activeEndTime: 0 },
+            { num: 4, note: 'D3', openFreq: 146.83, thickness: 4.0, energy: 0, pullOffset: 0, activeOsc1: null, activeOsc2: null, activeFilter: null, activeEndTime: 0 },
+            { num: 3, note: 'G3', openFreq: 196.00, thickness: 3.2, energy: 0, pullOffset: 0, activeOsc1: null, activeOsc2: null, activeFilter: null, activeEndTime: 0 },
+            { num: 2, note: 'B3', openFreq: 246.94, thickness: 2.5, energy: 0, pullOffset: 0, activeOsc1: null, activeOsc2: null, activeFilter: null, activeEndTime: 0 },
+            { num: 1, note: 'E4', openFreq: 329.63, thickness: 1.9, energy: 0, pullOffset: 0, activeOsc1: null, activeOsc2: null, activeFilter: null, activeEndTime: 0 }
+        ];
+
+        // 6 顆代表手指按壓的圓球
+        const fingerBalls = Array.from({ length: 6 }, (_, i) => ({
+            id: i + 1,
+            placed: false,
+            stringIndex: -1,
+            ratio: 0, // 0 = 弦枕 (leftX), 1 = 琴橋 (rightX)
+            x: 0,
+            y: 0,
+            radius: 15
+        }));
+
+        // 空氣分子陣列（音叉用）
+        const airParticles = [];
+        const PARTICLE_COLS = 20;
+        const PARTICLE_ROWS = 9;
+
+        // 米粒陣列（大鼓用）
+        const riceGrains = [];
+        const RICE_COUNT = 26;
+
+        // Web Audio API
+        let audioCtx = null;
+        let oscNode = null;
+        let gainNode = null;
+
+        // ---------- 互動與物理拖曳狀態 ----------
+        let isDraggingGuitar = false;
+        let guitarPullOffset = 0;
+        let draggingFingerIndex = -1;
+        const draggingBallPointers = new Map(); // pointerId -> ballIndex
+        const activeTouchFingers = new Map();   // pointerId -> { stringIndex, ratio, x, y }
+        const rightStrumPointers = new Map();   // pointerId -> { activeStringPull, didStrumCross, lastY }
+        let activeStringPull = -1;
+        let didStrumCross = false;
+        let lastGuitarPointerY = 0;
+
+        // 圓球碰撞互動（音叉、大鼓共用）
+        let mallet = {
+            active: false,
+            x: 0,
+            y: 0,
+            prevX: 0,
+            prevY: 0,
+            vx: 0,
+            vy: 0,
+            radius: 18,
+            lastHitTime: 0,
+            isMuting: false // 是否貼在物體表面悶住聲音
+        };
+
+        // ---------- 初始化 ----------
+        function initParticles() {
+            airParticles.length = 0;
+            for (let r = 0; r < PARTICLE_ROWS; r++) {
+                for (let c = 0; c < PARTICLE_COLS; c++) {
+                    airParticles.push({ row: r, col: c });
+                }
+            }
+
+            riceGrains.length = 0;
+            for (let i = 0; i < RICE_COUNT; i++) {
+                riceGrains.push({
+                    xOffset: (Math.random() - 0.5) * 210,
+                    y: 0,
+                    vy: 0,
+                    angle: (Math.random() - 0.5) * Math.PI,
+                    vAngle: 0,
+                    size: 5 + Math.random() * 2.5
+                });
+            }
+        }
+
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            if (!dataPanel.classList.contains('hidden')) {
+                const wRect = waveCanvas.parentElement.getBoundingClientRect();
+                waveCanvas.width = wRect.width * dpr;
+                waveCanvas.height = wRect.height * dpr;
+                waveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        // ---------- 聲音控制 (Web Audio API) ----------
+        function playGuitarPluck(strength, customFreq = null, stringIndex = -1) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const now = audioCtx.currentTime;
+                const playFreq = customFreq || frequency;
+                const duration = 1.6 + strength * 1.2;
+
+                // 使用鋸齒波搭配動態低通濾波器，模擬真實吉他撥弦的泛音與木質共鳴衰減
+                const pluckOsc = audioCtx.createOscillator();
+                const subOsc = audioCtx.createOscillator();
+                const filter = audioCtx.createBiquadFilter();
+                const env = audioCtx.createGain();
+
+                pluckOsc.type = 'sawtooth';
+                pluckOsc.frequency.setValueAtTime(playFreq, now);
+                subOsc.type = 'triangle';
+                subOsc.frequency.setValueAtTime(playFreq, now);
+
+                filter.type = 'lowpass';
+                filter.Q.setValueAtTime(2.5, now);
+                filter.frequency.setValueAtTime(playFreq * (5 + strength * 6), now);
+                filter.frequency.exponentialRampToValueAtTime(Math.max(160, playFreq * 1.3), now + duration * 0.65);
+
+                const peak = Math.max(0.05, strength * (sixStringMode ? 0.24 : 0.38));
+                env.gain.setValueAtTime(0.001, now);
+                env.gain.linearRampToValueAtTime(peak, now + 0.012);
+                env.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                pluckOsc.connect(filter);
+                subOsc.connect(filter);
+                filter.connect(env);
+                env.connect(audioCtx.destination);
+
+                pluckOsc.start(now);
+                subOsc.start(now);
+                pluckOsc.stop(now + duration + 0.05);
+                subOsc.stop(now + duration + 0.05);
+
+                if (stringIndex >= 0 && guitarStrings[stringIndex]) {
+                    const s = guitarStrings[stringIndex];
+                    s.activeOsc1 = pluckOsc;
+                    s.activeOsc2 = subOsc;
+                    s.activeFilter = filter;
+                    s.activeEndTime = now + duration;
+                }
+            } catch (e) {
+                console.warn('吉他音效合成失敗:', e);
+            }
+        }
+
+        function updateSixStringLivePitch(stringIndex) {
+            if (stringIndex < 0 || stringIndex >= guitarStrings.length) return;
+            const s = guitarStrings[stringIndex];
+            const effFreq = getStringEffectiveFreq(stringIndex);
+            if (s.energy > 0.01) {
+                frequency = Math.round(effFreq);
+                freqDataText.textContent = `${frequency} Hz`;
+            }
+            if (!audioCtx || !s.activeOsc1 || !s.activeOsc2) return;
+            const now = audioCtx.currentTime;
+            if (now < s.activeEndTime) {
+                s.activeOsc1.frequency.setTargetAtTime(effFreq, now, 0.015);
+                s.activeOsc2.frequency.setTargetAtTime(effFreq, now, 0.015);
+                if (s.activeFilter) {
+                    s.activeFilter.frequency.setTargetAtTime(Math.max(200, effFreq * 3.0), now, 0.02);
+                }
+            }
+        }
+
+        function ensureContinuousOsc() {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                if (!oscNode) {
+                    oscNode = audioCtx.createOscillator();
+                    gainNode = audioCtx.createGain();
+                    oscNode.type = 'sine';
+                    oscNode.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                    gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+                    oscNode.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    oscNode.start();
+                }
+            } catch (e) {
+                console.warn('Web Audio 初始化失敗:', e);
+            }
+        }
+
+        function updateAudio() {
+            if (!audioCtx || !gainNode || !oscNode) return;
+            const now = audioCtx.currentTime;
+            // 吉他場景改由 playGuitarPluck() 單次撥弦合成發聲，避免與音叉持續音混淆
+            if (currentScene === 'guitar') {
+                gainNode.gain.setTargetAtTime(0, now, 0.02);
+                return;
+            }
+            if (oscNode.type !== 'sine') {
+                oscNode.type = 'sine';
+            }
+            // 大鼓加入低頻共振偏移，聽起來更有鼓聲感
+            const effectiveFreq = currentScene === 'drum'
+                ? frequency * (0.88 + currentEnergy * 0.25)
+                : frequency;
+            oscNode.frequency.setTargetAtTime(effectiveFreq, now, 0.03);
+            const volumeMultiplier = currentScene === 'drum' ? 0.50 : 0.25;
+            const targetGain = soundEnabled ? (currentEnergy * volumeMultiplier) : 0;
+            gainNode.gain.setTargetAtTime(targetGain, now, 0.03);
+        }
+
+        // ---------- 工具函數 ----------
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.style.opacity = '0';
+            }, 1800);
+        }
+
+        function getSceneName(scene) {
+            if (scene === 'guitar') return '吉他弦';
+            if (scene === 'guitar6') return '六弦吉他';
+            if (scene === 'tuningfork') return '音叉';
+            return '大鼓';
+        }
+
+        function syncAmpUI(val) {
+            targetAmpPercent = val;
+            ampBadge.textContent = `${val}%`;
+            settingsAmpSlider.value = val;
+            settingsAmpVal.textContent = `${val}%`;
+        }
+
+        function updateContinuousBtnUI() {
+            continuousBtn.textContent = '連續振動';
+            continuousBtn.className = continuousMode
+                ? 'px-3 py-1.5 rounded-xl bg-[#5C3D2E] hover:bg-[#4A3024] text-[#FFF8F0] text-sm font-bold border border-[#5C3D2E] shadow-sm transition'
+                : 'px-3 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#F7ECE1] text-[#5C3D2E] text-sm font-medium border border-[#DFC6B2] transition';
+        }
+
+        function updateSceneUI() {
+            sixStringMode = (currentScene === 'guitar6');
+            if (currentScene === 'guitar') {
+                frequency = 262;
+                sceneTipTitle.textContent = '吉他弦模型';
+                sceneTipDesc.textContent = '用滑鼠或手指上下拉動吉他弦，放開後拉越開振幅與聲音越大。';
+                triggerBtnText.textContent = '撥動吉他弦';
+            } else if (currentScene === 'guitar6') {
+                sceneTipTitle.textContent = '六弦吉他模型';
+                sceneTipDesc.textContent = '左側指板支援多點觸控（或拖曳圓球）按壓弦長與滑音；右側為上下彈撥與刷弦區。';
+                triggerBtnText.textContent = '刷動六弦';
+            } else if (currentScene === 'tuningfork') {
+                frequency = 440;
+                sceneTipTitle.textContent = '音叉與空氣分子';
+                sceneTipDesc.textContent = '長按空白處出現圓球，滑動撞擊音叉！速率越快聲音越大；貼住音叉會悶住聲音。';
+                triggerBtnText.textContent = '敲擊音叉';
+            } else {
+                frequency = 110;
+                sceneTipTitle.textContent = '大鼓與米粒跳動';
+                sceneTipDesc.textContent = '長按空白處出現圓球，往下撞擊鼓面！速率越快米粒跳越高；貼住鼓面會悶住聲音。';
+                triggerBtnText.textContent = '敲擊大鼓';
+            }
+            settingsFreqSlider.value = Math.round(frequency);
+            settingsFreqVal.textContent = `${Math.round(frequency)} Hz`;
+            freqDataText.textContent = `${Math.round(frequency)} Hz`;
+        }
+
+        // ---------- 六弦吉他佈局與音高計算 ----------
+        function getSixStringLayout(w, h) {
+            const dockX = Math.max(38, Math.min(56, w * 0.065));
+            const leftX = Math.max(114, w * 0.155);
+            const rightX = Math.min(w - 78, w * 0.88);
+            const totalLen = rightX - leftX;
+            const fretboardEndX = leftX + totalLen * 0.62;
+            const boardTop = Math.max(66, h * 0.18);
+            const boardBottom = Math.min(h - 76, h * 0.80);
+            const boardH = Math.max(160, boardBottom - boardTop);
+            const spacing = boardH / 6;
+            const getStringY = (i) => boardTop + (i + 0.5) * spacing;
+            const getDockY = (i) => boardTop + (i + 0.5) * spacing;
+            return { dockX, leftX, rightX, fretboardEndX, boardTop, boardBottom, boardH, spacing, getStringY, getDockY };
+        }
+
+        function getStringPressRatio(stringIndex) {
+            let maxRatio = 0;
+            fingerBalls.forEach(b => {
+                if (b.placed && b.stringIndex === stringIndex && b.ratio > maxRatio) {
+                    maxRatio = b.ratio;
+                }
+            });
+            activeTouchFingers.forEach(f => {
+                if (f.stringIndex === stringIndex && f.ratio > maxRatio) {
+                    maxRatio = f.ratio;
+                }
+            });
+            return maxRatio;
+        }
+
+        function getStringEffectiveFreq(stringIndex) {
+            const s = guitarStrings[stringIndex];
+            const ratio = getStringPressRatio(stringIndex);
+            const vibFraction = Math.max(0.25, 1 - ratio);
+            return s.openFreq / vibFraction;
+        }
+
+        function pluckSingleSixString(stringIndex, strength, showMsg = true) {
+            const s = guitarStrings[stringIndex];
+            const effFreq = getStringEffectiveFreq(stringIndex);
+            s.energy = Math.max(s.energy, strength);
+            frequency = Math.round(effFreq);
+            currentEnergy = Math.max(currentEnergy, strength);
+            freqDataText.textContent = `${frequency} Hz`;
+            playGuitarPluck(strength, effFreq, stringIndex);
+            if (showMsg) {
+                showToast(`撥動第 ${s.num} 弦（${s.note} · ${frequency} Hz）`);
+            }
+        }
+
+        // ---------- 觸發與停止振動 ----------
+        function triggerVibration(customStrength = null) {
+            ensureContinuousOsc();
+            const strength = customStrength !== null
+                ? Math.max(0.08, Math.min(1, customStrength))
+                : (targetAmpPercent / 100);
+
+            currentEnergy = Math.max(currentEnergy, strength);
+
+            if (currentScene === 'guitar6') {
+                guitarStrings.forEach((_, idx) => {
+                    setTimeout(() => {
+                        if (currentScene === 'guitar6') {
+                            pluckSingleSixString(idx, strength, false);
+                        }
+                    }, idx * 28);
+                });
+                showToast(`已刷動六弦吉他（力道 ${Math.round(strength * 100)}%）`);
+                return;
+            }
+
+            if (currentScene === 'guitar') {
+                playGuitarPluck(strength);
+            }
+
+            // 若是大鼓場景，只有敲擊當下「在鼓面上」的米粒才會有跳動反應，已在空中的繼續上升或落下
+            if (currentScene === 'drum') {
+                const maxJumpVy = -14.5;
+                const membraneDeflection = Math.sin(simTime * 30) * (16 * currentEnergy);
+                const surfaceY = membraneDeflection * 0.5;
+                riceGrains.forEach(g => {
+                    const isOnDrum = g.y >= surfaceY - 8;
+                    if (isOnDrum) {
+                        const boost = (strength * 10.5) + Math.random() * strength * 4.5;
+                        g.vy = Math.max(maxJumpVy, -boost);
+                        g.vAngle = (Math.random() - 0.5) * 0.35 * strength;
+                    }
+                });
+            }
+
+            showToast(`已觸發${getSceneName(currentScene)}（力道 ${Math.round(strength * 100)}%）`);
+        }
+
+        function stopVibration(silent = false) {
+            currentEnergy = 0;
+            guitarStrings.forEach(s => {
+                s.energy = 0;
+                s.pullOffset = 0;
+                s.activeEndTime = 0;
+            });
+            continuousMode = false;
+            if (continuousInterval) {
+                clearInterval(continuousInterval);
+                continuousInterval = null;
+            }
+            updateContinuousBtnUI();
+            if (!silent) {
+                showToast('已停止振動');
+            }
+        }
+
+        // ---------- 繪製場景 A：吉他弦 ----------
+        function drawSixStringGuitarScene(w, h) {
+            const { dockX, leftX, rightX, boardTop, boardBottom, boardH, spacing, getStringY, getDockY } = getSixStringLayout(w, h);
+            const totalLen = rightX - leftX;
+            const centerY = (boardTop + boardBottom) / 2;
+
+            ctx.save();
+
+            // 1. 左側手指圓球停放區 (Dock)
+            ctx.fillStyle = warmNightMode ? 'rgba(247, 208, 138, 0.06)' : 'rgba(217, 119, 54, 0.08)';
+            ctx.strokeStyle = warmNightMode ? 'rgba(247, 208, 138, 0.22)' : 'rgba(217, 119, 54, 0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(dockX - 24, boardTop - 16, 48, boardH + 28, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            const textScale = uiScale / 100;
+            ctx.fillStyle = warmNightMode ? '#E6C29F' : '#8C4A1C';
+            ctx.font = `bold ${Math.round(12 * textScale)}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('手指', dockX, boardTop - 22);
+
+            // 2. 右側吉他音孔
+            const soundHoleX = leftX + totalLen * 0.77;
+            const soundHoleR = Math.min(boardH * 0.44, totalLen * 0.16);
+            ctx.fillStyle = warmNightMode ? 'rgba(247, 208, 138, 0.07)' : 'rgba(140, 74, 28, 0.14)';
+            ctx.beginPath();
+            ctx.arc(soundHoleX, centerY, soundHoleR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = warmNightMode ? 'rgba(247, 208, 138, 0.25)' : 'rgba(140, 74, 28, 0.28)';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            // 3. 指板底色與琴格 (Fretboard & Frets)
+            const fretboardEndX = leftX + totalLen * 0.62;
+            ctx.fillStyle = warmNightMode ? 'rgba(92, 61, 46, 0.35)' : 'rgba(160, 102, 62, 0.14)';
+            ctx.beginPath();
+            ctx.roundRect(leftX, boardTop - 8, fretboardEndX - leftX, boardH + 16, [4, 8, 8, 4]);
+            ctx.fill();
+
+            // 依十二平均律畫出琴格線 (1~15格，第12格剛好在弦長一半處)
+            for (let f = 1; f <= 15; f++) {
+                const fretX = leftX + totalLen * (1 - Math.pow(2, -f / 12));
+                if (fretX > fretboardEndX - 6) break;
+                ctx.strokeStyle = warmNightMode ? 'rgba(247, 208, 138, 0.22)' : 'rgba(140, 74, 28, 0.22)';
+                ctx.lineWidth = f === 12 ? 2.5 : 1.5;
+                ctx.beginPath();
+                ctx.moveTo(fretX, boardTop - 6);
+                ctx.lineTo(fretX, boardBottom + 6);
+                ctx.stroke();
+
+                // 指板記號點 (3, 5, 7, 9, 12 格)
+                if ([3, 5, 7, 9].includes(f)) {
+                    const prevFretX = leftX + totalLen * (1 - Math.pow(2, -(f - 1) / 12));
+                    ctx.fillStyle = warmNightMode ? 'rgba(247, 208, 138, 0.25)' : 'rgba(140, 74, 28, 0.22)';
+                    ctx.beginPath();
+                    ctx.arc((fretX + prevFretX) / 2, centerY, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (f === 12) {
+                    const prevFretX = leftX + totalLen * (1 - Math.pow(2, -11 / 12));
+                    const midFX = (fretX + prevFretX) / 2;
+                    ctx.fillStyle = warmNightMode ? 'rgba(247, 208, 138, 0.32)' : 'rgba(140, 74, 28, 0.28)';
+                    ctx.beginPath();
+                    ctx.arc(midFX, centerY - spacing * 1.2, 3.8, 0, Math.PI * 2);
+                    ctx.arc(midFX, centerY + spacing * 1.2, 3.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 3.5 右側上下彈撥區標示
+            ctx.fillStyle = warmNightMode ? 'rgba(247, 208, 138, 0.04)' : 'rgba(217, 119, 54, 0.05)';
+            ctx.strokeStyle = warmNightMode ? 'rgba(247, 208, 138, 0.16)' : 'rgba(217, 119, 54, 0.18)';
+            ctx.setLineDash([5, 5]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(fretboardEndX + 4, boardTop - 8, rightX - fretboardEndX - 8, boardH + 16, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = warmNightMode ? 'rgba(247, 208, 138, 0.55)' : 'rgba(140, 74, 28, 0.55)';
+            ctx.font = `bold ${Math.round(11 * textScale)}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('上下彈撥 / 刷弦區', (fretboardEndX + rightX) / 2, boardTop - 20);
+
+            // 4. 繪製 6 條吉他弦（粗細、頻率、按壓縮短振動）
+            const isPullingStr = (idx) => {
+                for (const p of rightStrumPointers.values()) {
+                    if (p.activeStringPull === idx && !p.didStrumCross) return true;
+                }
+                return false;
+            };
+
+            guitarStrings.forEach((s, i) => {
+                const y = getStringY(i);
+                const pressRatio = getStringPressRatio(i);
+                const pressX = pressRatio > 0 ? leftX + pressRatio * totalLen : leftX;
+                const effFreq = getStringEffectiveFreq(i);
+                const isPullingThis = isPullingStr(i);
+
+                const maxDeflection = Math.min(20, spacing * 0.48) * s.energy;
+                const speed = 20 + effFreq * 0.08;
+                const waveVal = Math.sin(simTime * speed);
+                const vibMidX = (pressX + rightX) / 2;
+
+                // 若有手指按壓，左側不振動（悶住段）
+                if (pressRatio > 0) {
+                    ctx.strokeStyle = warmNightMode ? 'rgba(247, 208, 138, 0.42)' : 'rgba(140, 74, 28, 0.42)';
+                    ctx.lineWidth = s.thickness;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(leftX, y);
+                    ctx.lineTo(pressX, y);
+                    ctx.stroke();
+                }
+
+                // 振動段殘影
+                if (!isPullingThis && s.energy > 0.01) {
+                    for (let g = 1; g <= 3; g++) {
+                        const ghostOffset = Math.sin(simTime * speed - g * 0.65) * maxDeflection;
+                        ctx.strokeStyle = `rgba(217, 119, 54, ${(0.22 - g * 0.05) * Math.min(1, s.energy * 1.4)})`;
+                        ctx.lineWidth = Math.max(1.5, s.thickness * 0.75);
+                        ctx.beginPath();
+                        ctx.moveTo(pressX, y);
+                        ctx.quadraticCurveTo(vibMidX, y + ghostOffset, rightX, y);
+                        ctx.stroke();
+                    }
+                }
+
+                // 主振動弦段
+                const mainOffset = isPullingThis ? s.pullOffset : (waveVal * maxDeflection);
+                ctx.strokeStyle = s.energy > 0.03
+                    ? (warmNightMode ? '#FFE0A3' : '#B85418')
+                    : (warmNightMode ? '#E6C29F' : '#7E4A1E');
+                ctx.lineWidth = s.thickness;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(pressX, y);
+                ctx.quadraticCurveTo(vibMidX, y + mainOffset, rightX, y);
+                ctx.stroke();
+
+                // 弦號與音名標籤（弦枕左側）
+                ctx.fillStyle = warmNightMode ? '#F5E6D3' : '#5C3D2E';
+                ctx.font = `bold ${Math.round(12 * textScale)}px "Noto Sans TC", sans-serif`;
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${s.num} ${s.note}`, leftX - 12, y);
+
+                // 若被按壓或正在振動，顯示目前頻率
+                if (pressRatio > 0 || s.energy > 0.03) {
+                    ctx.fillStyle = pressRatio > 0 ? '#D97736' : (warmNightMode ? '#E6C29F' : '#8C6D58');
+                    ctx.font = `bold ${Math.round(15 * textScale)}px "Noto Sans TC", sans-serif`;
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`${Math.round(effFreq)} Hz`, rightX + 12, y);
+                }
+            });
+
+            // 5. 兩端固定弦枕與琴橋
+            ctx.fillStyle = '#5C3D2E';
+            ctx.beginPath();
+            ctx.roundRect(leftX - 6, boardTop - 10, 10, boardH + 20, 4);
+            ctx.roundRect(rightX - 4, boardTop - 10, 10, boardH + 20, 4);
+            ctx.fill();
+
+            // 6. 繪製 6 顆手指按壓圓球
+            const isBallDragging = (idx) => {
+                for (const bIdx of draggingBallPointers.values()) {
+                    if (bIdx === idx) return true;
+                }
+                return false;
+            };
+
+            fingerBalls.forEach((b, idx) => {
+                if (!isBallDragging(idx)) {
+                    if (b.placed && b.stringIndex >= 0) {
+                        b.x = leftX + b.ratio * totalLen;
+                        b.y = getStringY(b.stringIndex);
+                    } else {
+                        b.x = dockX;
+                        b.y = getDockY(idx);
+                    }
+                }
+
+                // 外光暈
+                if (b.placed || isBallDragging(idx)) {
+                    ctx.fillStyle = 'rgba(217, 119, 54, 0.22)';
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.radius + 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                const grad = ctx.createRadialGradient(b.x - 4, b.y - 4, 2, b.x, b.y, b.radius);
+                if (b.placed) {
+                    grad.addColorStop(0, '#FFE4B8');
+                    grad.addColorStop(1, '#D97736');
+                } else {
+                    grad.addColorStop(0, '#FFF8F0');
+                    grad.addColorStop(1, '#D4B094');
+                }
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = b.placed ? '#8C4A1C' : '#7E5A42';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = b.placed ? '#FFFFFF' : '#5C3D2E';
+                ctx.font = `bold ${Math.round(13 * textScale)}px "Noto Sans TC", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(b.id), b.x, b.y + 0.5);
+            });
+
+            // 7. 繪製左側多點觸控即時按壓指示點
+            activeTouchFingers.forEach(f => {
+                const fx = leftX + f.ratio * totalLen;
+                const fy = getStringY(f.stringIndex);
+                ctx.fillStyle = 'rgba(217, 119, 54, 0.28)';
+                ctx.beginPath();
+                ctx.arc(fx, fy, 19, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#D97736';
+                ctx.strokeStyle = '#FFF8F0';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(fx, fy, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            ctx.restore();
+        }
+
+        function drawGuitarScene(w, h) {
+            if (currentScene === 'guitar6') {
+                drawSixStringGuitarScene(w, h);
+                return;
+            }
+            const centerY = h * 0.5;
+            const leftX = Math.max(40, w * 0.12);
+            const rightX = Math.min(w - 40, w * 0.88);
+            const maxDeflection = Math.min(180, h * 0.36) * currentEnergy;
+            const speed = 22 + (frequency - 130) * 0.05;
+            const waveVal = Math.sin(simTime * speed);
+
+            // 音孔背景圓
+            ctx.save();
+            ctx.fillStyle = warmNightMode ? 'rgba(247, 208, 138, 0.08)' : 'rgba(196, 138, 92, 0.18)';
+            ctx.beginPath();
+            ctx.arc(w / 2, centerY, Math.min(110, h * 0.26), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = warmNightMode ? 'rgba(247, 208, 138, 0.25)' : 'rgba(140, 74, 28, 0.25)';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            // 繪製殘影（呈現高頻振動的寬度，拖曳時不顯示殘影）
+            if (!isDraggingGuitar) {
+                for (let i = 1; i <= 5; i++) {
+                    const ghostOffset = Math.sin(simTime * speed - i * 0.6) * maxDeflection;
+                    ctx.strokeStyle = `rgba(217, 119, 54, ${(0.18 - i * 0.028) * Math.min(1, currentEnergy * 1.4)})`;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(leftX, centerY);
+                    ctx.quadraticCurveTo(w / 2, centerY + ghostOffset, rightX, centerY);
+                    ctx.stroke();
+                }
+            }
+
+            // 主弦（拖曳時跟隨手指位置）
+            const mainOffset = isDraggingGuitar ? guitarPullOffset : (waveVal * maxDeflection);
+            ctx.strokeStyle = warmNightMode ? '#F7D08A' : '#8C4A1C';
+            ctx.lineWidth = 4.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(leftX, centerY);
+            ctx.quadraticCurveTo(w / 2, centerY + mainOffset, rightX, centerY);
+            ctx.stroke();
+
+            // 拖曳提示圓點與公分數據
+            if (isDraggingGuitar) {
+                const pullY = centerY + mainOffset;
+                const pullCm = (Math.abs(guitarPullOffset) / 32).toFixed(1);
+                const textScale = uiScale / 100;
+
+                // 平衡位置虛線與距離標示線
+                ctx.strokeStyle = 'rgba(217, 119, 54, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(w / 2, centerY);
+                ctx.lineTo(w / 2, pullY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#D97736';
+                ctx.beginPath();
+                ctx.arc(w / 2, pullY, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 拉動公分數標籤
+                const labelText = `拉動 ${pullCm} cm`;
+                ctx.font = `bold ${Math.round(13 * textScale)}px "Noto Sans TC", sans-serif`;
+                const tw = ctx.measureText(labelText).width;
+                const boxW = tw + 18;
+                const boxH = Math.round(26 * textScale);
+                const boxX = w / 2 + 16;
+                const boxY = pullY - boxH / 2;
+                ctx.fillStyle = 'rgba(92, 61, 46, 0.92)';
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxW, boxH, 8);
+                ctx.fill();
+
+                ctx.fillStyle = '#FFF8F0';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(labelText, boxX + 9, pullY);
+            }
+
+            // 兩端固定弦枕
+            ctx.fillStyle = '#5C3D2E';
+            ctx.beginPath();
+            ctx.roundRect(leftX - 8, centerY - 26, 16, 52, 6);
+            ctx.roundRect(rightX - 8, centerY - 26, 16, 52, 6);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // ---------- 繪製場景 B：音叉與空氣分子 ----------
+        function drawTuningForkScene(w, h) {
+            const forkX = w * 0.24;
+            const centerY = h * 0.5;
+            const stemH = 76;
+            const prongH = 152;
+            const halfW = 36;
+            const baseY = centerY + (stemH + prongH) * 0.5;
+            const shoulderY = baseY - stemH;
+            const prongTopY = shoulderY - prongH;
+            const sway = Math.sin(simTime * 34) * (20 * currentEnergy);
+
+            ctx.save();
+            // 音叉底座與柄
+            ctx.strokeStyle = warmNightMode ? '#E6C29F' : '#8C583A';
+            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // 柄
+            ctx.beginPath();
+            ctx.moveTo(forkX, baseY);
+            ctx.lineTo(forkX, shoulderY);
+            ctx.stroke();
+
+            // 左叉臂
+            ctx.beginPath();
+            ctx.moveTo(forkX, shoulderY);
+            ctx.quadraticCurveTo(forkX - halfW, shoulderY, forkX - halfW - sway, prongTopY);
+            ctx.stroke();
+
+            // 右叉臂
+            ctx.beginPath();
+            ctx.moveTo(forkX, shoulderY);
+            ctx.quadraticCurveTo(forkX + halfW, shoulderY, forkX + halfW + sway, prongTopY);
+            ctx.stroke();
+
+            // 空氣分子疏密波
+            const startX = forkX + 78;
+            const areaW = Math.max(180, w - startX - 40);
+            const areaH = Math.min(260, h * 0.55);
+            const topY = centerY - areaH / 2;
+
+            airParticles.forEach(p => {
+                const bx = startX + (p.col / (PARTICLE_COLS - 1)) * areaW;
+                const by = topY + (p.row / (PARTICLE_ROWS - 1)) * areaH;
+                const phase = simTime * 10 - (p.col * 0.65);
+                const displacement = Math.sin(phase) * (22 * currentEnergy);
+                const x = bx + displacement;
+
+                ctx.fillStyle = warmNightMode
+                    ? `rgba(247, 208, 138, ${0.45 + Math.abs(Math.sin(phase)) * 0.45})`
+                    : `rgba(217, 119, 54, ${0.4 + Math.abs(Math.sin(phase)) * 0.5})`;
+                ctx.beginPath();
+                ctx.arc(x, by, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+
+        // ---------- 繪製場景 C：大鼓與米粒 ----------
+        function drawDrumScene(w, h, dt) {
+            const centerX = w / 2;
+            const drumTopY = h * 0.58;
+            const drumW = Math.min(340, w * 0.65);
+            const drumH = Math.min(130, h * 0.25);
+            const membraneDeflection = Math.sin(simTime * 30) * (16 * currentEnergy);
+
+            ctx.save();
+            // 鼓身
+            ctx.fillStyle = '#B85D3B';
+            ctx.strokeStyle = '#7A351D';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(centerX - drumW / 2, drumTopY, drumW, drumH, [0, 0, 28, 28]);
+            ctx.fill();
+            ctx.stroke();
+
+            // 鼓身裝飾條
+            ctx.fillStyle = '#E5B267';
+            ctx.fillRect(centerX - drumW / 2 + 2, drumTopY + drumH * 0.35, drumW - 4, 10);
+
+            // 鼓面（隨振動上下變形）
+            ctx.fillStyle = '#FDF0D5';
+            ctx.strokeStyle = '#7A351D';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(centerX, drumTopY, drumW / 2, 22 + Math.max(-8, membraneDeflection * 0.35), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 繪製米粒
+            const gravity = 0.52;
+            const maxJumpHeight = Math.min(200, h * 0.42);
+            riceGrains.forEach(g => {
+                g.vy += gravity * (dt * 60);
+                g.y += g.vy * (dt * 60);
+                g.angle += g.vAngle * (dt * 60);
+
+                // 天花板邊界限制
+                if (g.y < -maxJumpHeight) {
+                    g.y = -maxJumpHeight;
+                    g.vy = Math.abs(g.vy) * 0.25;
+                }
+
+                // 落回鼓面
+                const surfaceY = membraneDeflection * 0.5;
+                if (g.y > surfaceY) {
+                    g.y = surfaceY;
+                    g.vy = -g.vy * 0.28;
+                    if (Math.abs(g.vy) < 0.8) {
+                        g.vy = 0;
+                        g.vAngle *= 0.8;
+                    }
+                }
+
+                ctx.save();
+                ctx.translate(centerX + g.xOffset, drumTopY - 4 + g.y);
+                ctx.rotate(g.angle);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#C9B39A';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, g.size, g.size * 0.52, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+            ctx.restore();
+        }
+
+        // ---------- 繪製互動圓球（音叉、大鼓共用） ----------
+        function drawMallet() {
+            if (!mallet.active || currentScene === 'guitar' || currentScene === 'guitar6') return;
+            ctx.save();
+            ctx.fillStyle = mallet.isMuting ? 'rgba(92, 61, 46, 0.28)' : 'rgba(217, 119, 54, 0.22)';
+            ctx.beginPath();
+            ctx.arc(mallet.x, mallet.y, mallet.radius + 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            const grad = ctx.createRadialGradient(
+                mallet.x - 5, mallet.y - 5, 3,
+                mallet.x, mallet.y, mallet.radius
+            );
+            if (mallet.isMuting) {
+                grad.addColorStop(0, '#E0C7B5');
+                grad.addColorStop(1, '#8C6248');
+            } else {
+                grad.addColorStop(0, '#FFE8C8');
+                grad.addColorStop(1, '#D97736');
+            }
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = mallet.isMuting ? '#5C3D2E' : '#8C4A1C';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(mallet.x, mallet.y, mallet.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // ---------- 繪製即時波形示波器 ----------
+        function drawWaveform() {
+            const w = waveCanvas.clientWidth;
+            const h = waveCanvas.clientHeight;
+            waveCtx.clearRect(0, 0, w, h);
+
+            waveCtx.strokeStyle = 'rgba(140, 74, 28, 0.2)';
+            waveCtx.lineWidth = 1;
+            waveCtx.beginPath();
+            waveCtx.moveTo(0, h / 2);
+            waveCtx.lineTo(w, h / 2);
+            waveCtx.stroke();
+
+            waveCtx.strokeStyle = '#D97736';
+            waveCtx.lineWidth = 2.5;
+            waveCtx.beginPath();
+            const amp = (h * 0.4) * currentEnergy;
+            const cycles = 2 + (frequency / 160);
+            for (let x = 0; x <= w; x += 2) {
+                const t = x / w;
+                const y = h / 2 + Math.sin(t * Math.PI * 2 * cycles - simTime * 14) * amp;
+                if (x === 0) waveCtx.moveTo(x, y);
+                else waveCtx.lineTo(x, y);
+            }
+            waveCtx.stroke();
+        }
+
+        // ---------- 主動畫迴圈 ----------
+        function animate(now) {
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+            simTime += dt;
+
+            if (mallet.isMuting && mallet.active) {
+                // 圓球貼在物體身上悶住時，聲音與振動驟降
+                currentEnergy *= Math.pow(0.0005, dt);
+                if (currentEnergy < 0.004) currentEnergy = 0;
+            } else {
+                currentEnergy *= Math.pow(0.42, dt);
+                if (currentEnergy < 0.004) currentEnergy = 0;
+            }
+
+            if (currentScene === 'guitar6') {
+                let maxE = 0;
+                guitarStrings.forEach(s => {
+                    s.energy *= Math.pow(0.42, dt);
+                    if (s.energy < 0.004) s.energy = 0;
+                    if (s.energy > maxE) maxE = s.energy;
+                });
+                currentEnergy = maxE;
+            }
+
+            updateAudio();
+
+            // 更新數據文字
+            const pct = Math.round(currentEnergy * 100);
+            const db = currentEnergy > 0.01 ? Math.round(35 + currentEnergy * 58) : 0;
+            ampDataText.textContent = `${pct}%`;
+            dbDisplay.textContent = `${db} dB`;
+            freqDataText.textContent = `${frequency} Hz`;
+
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            if (currentScene === 'guitar' || currentScene === 'guitar6') drawGuitarScene(w, h);
+            else if (currentScene === 'tuningfork') drawTuningForkScene(w, h);
+            else drawDrumScene(w, h, dt);
+
+            drawMallet();
+
+            if (!dataPanel.classList.contains('hidden')) {
+                drawWaveform();
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // ---------- 指標互動（支援滑鼠與平板觸控） ----------
+        function getCanvasPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            const pos = getCanvasPointerPos(e);
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+
+            if (currentScene === 'guitar6') {
+                const { leftX, rightX, fretboardEndX, boardTop, boardBottom, spacing, getStringY } = getSixStringLayout(w, h);
+                const totalLen = rightX - leftX;
+
+                // 1. 先檢查是否點到 6 顆可拖曳手指圓球之一
+                let hitFinger = -1;
+                let bestDist = Infinity;
+                fingerBalls.forEach((b, idx) => {
+                    const d = Math.hypot(pos.x - b.x, pos.y - b.y);
+                    if (d <= b.radius + 10 && d < bestDist) {
+                        bestDist = d;
+                        hitFinger = idx;
+                    }
+                });
+                if (hitFinger !== -1) {
+                    draggingBallPointers.set(e.pointerId, hitFinger);
+                    fingerBalls[hitFinger].x = pos.x;
+                    fingerBalls[hitFinger].y = pos.y;
+                    return;
+                }
+
+                // 2. 左側指板區：支援多點觸控按壓弦長
+                if (pos.x >= leftX - 10 && pos.x < fretboardEndX && pos.y >= boardTop - 16 && pos.y <= boardBottom + 16) {
+                    let nearestIdx = 0;
+                    let minDy = Infinity;
+                    guitarStrings.forEach((_, idx) => {
+                        const dy = Math.abs(pos.y - getStringY(idx));
+                        if (dy < minDy) {
+                            minDy = dy;
+                            nearestIdx = idx;
+                        }
+                    });
+                    const ratio = Math.max(0.04, Math.min(0.62, (pos.x - leftX) / totalLen));
+                    activeTouchFingers.set(e.pointerId, {
+                        stringIndex: nearestIdx,
+                        ratio,
+                        x: leftX + ratio * totalLen,
+                        y: getStringY(nearestIdx)
+                    });
+                    updateSixStringLivePitch(nearestIdx);
+                    return;
+                }
+
+                // 3. 右側上下彈撥 / 刷弦區
+                if (pos.x >= fretboardEndX && pos.x <= rightX + 18 && pos.y >= boardTop - 24 && pos.y <= boardBottom + 24) {
+                    let nearestIdx = -1;
+                    let nearestDy = Infinity;
+                    guitarStrings.forEach((_, idx) => {
+                        const dy = Math.abs(pos.y - getStringY(idx));
+                        if (dy < nearestDy) {
+                            nearestDy = dy;
+                            nearestIdx = idx;
+                        }
+                    });
+                    const pullIdx = (nearestIdx !== -1 && nearestDy <= Math.max(18, spacing * 0.45)) ? nearestIdx : -1;
+                    if (pullIdx !== -1) {
+                        guitarStrings[pullIdx].pullOffset = Math.max(-22, Math.min(22, pos.y - getStringY(pullIdx)));
+                    }
+                    rightStrumPointers.set(e.pointerId, {
+                        activeStringPull: pullIdx,
+                        didStrumCross: false,
+                        lastY: pos.y
+                    });
+                }
+                return;
+            }
+
+            if (currentScene === 'guitar') {
+                isDraggingGuitar = true;
+                currentEnergy = 0;
+                const maxPull = Math.min(220, h * 0.42);
+                guitarPullOffset = Math.max(-maxPull, Math.min(maxPull, pos.y - h * 0.5));
+            } else {
+                mallet.active = true;
+                mallet.isMuting = false;
+                mallet.x = mallet.prevX = pos.x;
+                mallet.y = mallet.prevY = pos.y;
+                mallet.vx = 0;
+                mallet.vy = 0;
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            const pos = getCanvasPointerPos(e);
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+
+            if (currentScene === 'guitar6') {
+                const { leftX, rightX, fretboardEndX, boardTop, boardBottom, spacing, getStringY } = getSixStringLayout(w, h);
+                const totalLen = rightX - leftX;
+
+                // 1. 拖曳手指圓球按壓弦（移動時即時改變音高）
+                if (draggingBallPointers.has(e.pointerId)) {
+                    const ballIdx = draggingBallPointers.get(e.pointerId);
+                    const b = fingerBalls[ballIdx];
+                    const prevString = b.placed ? b.stringIndex : -1;
+
+                    if (pos.x >= leftX - 8 && pos.x <= rightX - 24 && pos.y >= boardTop - 16 && pos.y <= boardBottom + 16) {
+                        let nearestIdx = 0;
+                        let minDy = Infinity;
+                        guitarStrings.forEach((_, idx) => {
+                            const dy = Math.abs(pos.y - getStringY(idx));
+                            if (dy < minDy) {
+                                minDy = dy;
+                                nearestIdx = idx;
+                            }
+                        });
+                        const rawRatio = (pos.x - leftX) / totalLen;
+                        b.placed = true;
+                        b.stringIndex = nearestIdx;
+                        b.ratio = Math.max(0.04, Math.min(0.75, rawRatio));
+                        b.x = leftX + b.ratio * totalLen;
+                        b.y = getStringY(nearestIdx);
+
+                        if (prevString !== -1 && prevString !== nearestIdx) {
+                            updateSixStringLivePitch(prevString);
+                        }
+                        updateSixStringLivePitch(nearestIdx);
+                    } else {
+                        b.placed = false;
+                        b.stringIndex = -1;
+                        b.x = pos.x;
+                        b.y = pos.y;
+                        if (prevString !== -1) {
+                            updateSixStringLivePitch(prevString);
+                        }
+                    }
+                    return;
+                }
+
+                // 2. 左側多點觸控手指移動（滑音即時改變頻率）
+                if (activeTouchFingers.has(e.pointerId)) {
+                    const f = activeTouchFingers.get(e.pointerId);
+                    const prevString = f.stringIndex;
+                    if (pos.x >= leftX - 10 && pos.x < fretboardEndX + 10 && pos.y >= boardTop - 16 && pos.y <= boardBottom + 16) {
+                        let nearestIdx = 0;
+                        let minDy = Infinity;
+                        guitarStrings.forEach((_, idx) => {
+                            const dy = Math.abs(pos.y - getStringY(idx));
+                            if (dy < minDy) {
+                                minDy = dy;
+                                nearestIdx = idx;
+                            }
+                        });
+                        const ratio = Math.max(0.04, Math.min(0.62, (pos.x - leftX) / totalLen));
+                        f.stringIndex = nearestIdx;
+                        f.ratio = ratio;
+                        f.x = leftX + ratio * totalLen;
+                        f.y = getStringY(nearestIdx);
+
+                        if (prevString !== -1 && prevString !== nearestIdx) {
+                            updateSixStringLivePitch(prevString);
+                        }
+                        updateSixStringLivePitch(nearestIdx);
+                    } else {
+                        activeTouchFingers.delete(e.pointerId);
+                        if (prevString !== -1) {
+                            updateSixStringLivePitch(prevString);
+                        }
+                    }
+                    return;
+                }
+
+                // 3. 右側彈撥 / 上下刷弦區
+                if (rightStrumPointers.has(e.pointerId)) {
+                    const state = rightStrumPointers.get(e.pointerId);
+                    const prevY = state.lastY;
+                    const currY = pos.y;
+                    state.lastY = currY;
+
+                    if (pos.x >= fretboardEndX - 12 && pos.x <= rightX + 20) {
+                        const swipeSpeed = Math.abs(currY - prevY);
+                        const strumStrength = Math.min(1, Math.max(0.35, swipeSpeed / 22));
+                        guitarStrings.forEach((_, idx) => {
+                            const sy = getStringY(idx);
+                            if ((prevY < sy && currY >= sy) || (prevY > sy && currY <= sy)) {
+                                if (state.activeStringPull !== idx || swipeSpeed > 6) {
+                                    state.didStrumCross = true;
+                                    if (state.activeStringPull !== -1) {
+                                        guitarStrings[state.activeStringPull].pullOffset = 0;
+                                    }
+                                    pluckSingleSixString(idx, strumStrength, false);
+                                }
+                            }
+                        });
+                    }
+
+                    if (!state.didStrumCross && state.activeStringPull !== -1) {
+                        const maxPull = Math.min(22, spacing * 0.48);
+                        const dy = pos.y - getStringY(state.activeStringPull);
+                        guitarStrings[state.activeStringPull].pullOffset = Math.max(-maxPull, Math.min(maxPull, dy));
+                    }
+                }
+                return;
+            }
+
+            if (currentScene === 'guitar' && isDraggingGuitar) {
+                const maxPull = Math.min(220, h * 0.42);
+                guitarPullOffset = Math.max(-maxPull, Math.min(maxPull, pos.y - h * 0.5));
+                return;
+            }
+
+            if (mallet.active && currentScene !== 'guitar' && currentScene !== 'guitar6') {
+                mallet.vx = pos.x - mallet.prevX;
+                mallet.vy = pos.y - mallet.prevY;
+                const rawX = pos.x;
+                const rawY = pos.y;
+                let finalX = rawX;
+                let finalY = rawY;
+                let isTouching = false;
+
+                const now = performance.now();
+                const canHit = (now - mallet.lastHitTime) > 160;
+
+                if (currentScene === 'tuningfork') {
+                    const forkX = w * 0.24;
+                    const centerY = h * 0.5;
+                    const stemH = 76;
+                    const prongH = 152;
+                    const halfW = 36;
+                    const baseY = centerY + (stemH + prongH) * 0.5;
+                    const prongBottomY = baseY - stemH;
+                    const prongTopY = prongBottomY - prongH;
+                    const hitBox = {
+                        left: forkX - halfW - 10,
+                        right: forkX + halfW + 10,
+                        top: prongTopY - 8,
+                        bottom: prongBottomY + 8
+                    };
+
+                    // 偵測圓球是否接觸音叉矩形範圍並阻擋穿透
+                    const closestX = Math.max(hitBox.left, Math.min(rawX, hitBox.right));
+                    const closestY = Math.max(hitBox.top, Math.min(rawY, hitBox.bottom));
+                    const dx = rawX - closestX;
+                    const dy = rawY - closestY;
+                    const dist = Math.hypot(dx, dy);
+
+                    if (dist <= mallet.radius + 1) {
+                        isTouching = true;
+
+                        // 將圓球推出音叉表面，避免穿透
+                        if (dist > 0.001) {
+                            finalX = closestX + (dx / dist) * mallet.radius;
+                            finalY = closestY + (dy / dist) * mallet.radius;
+                        } else {
+                            // 若圓球中心已在範圍內，推向最近的邊界
+                            const dl = rawX - hitBox.left;
+                            const dr = hitBox.right - rawX;
+                            const dt = rawY - hitBox.top;
+                            const db = hitBox.bottom - rawY;
+                            const minD = Math.min(dl, dr, dt, db);
+                            if (minD === dl) finalX = hitBox.left - mallet.radius;
+                            else if (minD === dr) finalX = hitBox.right + mallet.radius;
+                            else if (minD === dt) finalY = hitBox.top - mallet.radius;
+                            else finalY = hitBox.bottom + mallet.radius;
+                        }
+
+                        // 若原本沒有貼著，且撞擊速率夠快，觸發撞擊振動
+                        if (!mallet.isMuting && canHit) {
+                            const speed = Math.hypot(mallet.vx, mallet.vy);
+                            if (speed > 2.5) {
+                                const strength = Math.min(1, Math.max(0.12, speed / 34));
+                                mallet.lastHitTime = now;
+                                triggerVibration(strength);
+                            }
+                        }
+                    }
+                } else if (currentScene === 'drum') {
+                    const centerX = w / 2;
+                    const drumTopY = h * 0.58;
+                    const drumW = Math.min(340, w * 0.65);
+
+                    const inDrumX = rawX > centerX - drumW / 2 - mallet.radius * 0.6 &&
+                                    rawX < centerX + drumW / 2 + mallet.radius * 0.6;
+                    const drumSurfaceY = drumTopY - mallet.radius;
+
+                    if (inDrumX && rawY >= drumSurfaceY) {
+                        isTouching = true;
+                        // 阻擋圓球穿透鼓面，停在鼓面表面
+                        finalY = drumSurfaceY;
+
+                        if (!mallet.isMuting && canHit && mallet.vy > 2.5) {
+                            const strength = Math.min(1, Math.max(0.12, mallet.vy / 30));
+                            mallet.lastHitTime = now;
+                            triggerVibration(strength);
+                        }
+                    }
+                }
+
+                mallet.isMuting = isTouching;
+                mallet.x = finalX;
+                mallet.y = finalY;
+                mallet.prevX = finalX;
+                mallet.prevY = finalY;
+            }
+        });
+
+        function releasePointer(e) {
+            const pid = e && e.pointerId;
+            if (pid !== undefined && draggingBallPointers.has(pid)) {
+                const ballIdx = draggingBallPointers.get(pid);
+                const b = fingerBalls[ballIdx];
+                draggingBallPointers.delete(pid);
+                if (b.placed && b.stringIndex >= 0) {
+                    updateSixStringLivePitch(b.stringIndex);
+                    const effFreq = Math.round(getStringEffectiveFreq(b.stringIndex));
+                    frequency = effFreq;
+                    freqDataText.textContent = `${effFreq} Hz`;
+                    showToast(`手指 ${b.id} 按住第 ${guitarStrings[b.stringIndex].num} 弦（${effFreq} Hz）`);
+                }
+            }
+            if (pid !== undefined && activeTouchFingers.has(pid)) {
+                const f = activeTouchFingers.get(pid);
+                const prevStr = f.stringIndex;
+                activeTouchFingers.delete(pid);
+                if (prevStr >= 0) {
+                    updateSixStringLivePitch(prevStr);
+                }
+            }
+            if (pid !== undefined && rightStrumPointers.has(pid)) {
+                const state = rightStrumPointers.get(pid);
+                rightStrumPointers.delete(pid);
+                if (!state.didStrumCross && state.activeStringPull !== -1) {
+                    const h = canvas.clientHeight;
+                    const w = canvas.clientWidth;
+                    const { spacing } = getSixStringLayout(w, h);
+                    const maxPull = Math.min(22, spacing * 0.48);
+                    const pull = Math.abs(guitarStrings[state.activeStringPull].pullOffset);
+                    const strength = pull > 3
+                        ? Math.min(1, Math.max(0.2, pull / maxPull))
+                        : (targetAmpPercent / 100);
+                    guitarStrings[state.activeStringPull].pullOffset = 0;
+                    pluckSingleSixString(state.activeStringPull, strength);
+                }
+            }
+            if (isDraggingGuitar) {
+                const h = canvas.clientHeight;
+                const maxPull = Math.min(220, h * 0.42);
+                const strength = Math.min(1, Math.abs(guitarPullOffset) / maxPull);
+                isDraggingGuitar = false;
+                guitarPullOffset = 0;
+                if (strength > 0.05) {
+                    triggerVibration(strength);
+                }
+            }
+            mallet.active = false;
+            mallet.isMuting = false;
+        }
+
+        canvas.addEventListener('pointerup', releasePointer);
+        canvas.addEventListener('pointercancel', releasePointer);
+
+        // ---------- UI 事件綁定 ----------
+        window.addEventListener('resize', resizeCanvases);
+
+        sceneSelect.addEventListener('change', (e) => {
+            currentScene = e.target.value;
+            activeTouchFingers.clear();
+            rightStrumPointers.clear();
+            draggingBallPointers.clear();
+            stopVibration(true);
+            updateSceneUI();
+        });
+
+        triggerBtn.addEventListener('click', () => triggerVibration());
+        stopBtn.addEventListener('click', () => stopVibration(false));
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = Number(btn.dataset.preset);
+                syncAmpUI(val);
+                triggerVibration(val / 100);
+            });
+        });
+
+        continuousBtn.addEventListener('click', () => {
+            continuousMode = !continuousMode;
+            updateContinuousBtnUI();
+            if (continuousMode) {
+                ensureContinuousOsc();
+                triggerVibration();
+                if (continuousInterval) clearInterval(continuousInterval);
+                continuousInterval = setInterval(() => {
+                    if (continuousMode && !(mallet.isMuting && mallet.active)) {
+                        triggerVibration();
+                    }
+                }, 1000);
+                showToast('已開啟連續振動（每秒一次）');
+            } else {
+                if (continuousInterval) {
+                    clearInterval(continuousInterval);
+                    continuousInterval = null;
+                }
+            }
+        });
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggleBtn.textContent = soundEnabled ? '音效開' : '音效關';
+            soundToggleBtn.className = soundEnabled
+                ? 'px-3 py-1.5 rounded-xl bg-[#E8F5E9] hover:bg-[#D4ECD6] text-[#2E7D32] text-sm font-medium border border-[#C8E6C9] transition'
+                : 'px-3 py-1.5 rounded-xl bg-[#FBE9E7] hover:bg-[#FFCCBC] text-[#C62828] text-sm font-medium border border-[#FFAB91] transition';
+        });
+
+        themeBtn.addEventListener('click', () => {
+            warmNightMode = !warmNightMode;
+            document.body.classList.toggle('warm-night', warmNightMode);
+            document.getElementById('moonIcon').classList.toggle('hidden', warmNightMode);
+            document.getElementById('sunIcon').classList.toggle('hidden', !warmNightMode);
+        });
+
+        toggleDataBtn.addEventListener('click', () => {
+            const isHidden = dataPanel.classList.toggle('hidden');
+            toggleDataBtn.querySelector('span').textContent = isHidden ? '▲ 數據與波形' : '▼ 隱藏數據';
+            if (!isHidden) resizeCanvases();
+        });
+
+        const snapshotPreviewModal = document.getElementById('snapshotPreviewModal');
+        const snapshotPreviewImg = document.getElementById('snapshotPreviewImg');
+        document.getElementById('closeSnapshotModalBtn').addEventListener('click', () => {
+            snapshotPreviewModal.classList.add('hidden');
+        });
+
+        snapshotBtn.addEventListener('click', async () => {
+            // 合成含背景底色的截圖，避免儲存至相簿時背景透明變黑
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = canvas.width;
+            exportCanvas.height = canvas.height;
+            const exCtx = exportCanvas.getContext('2d');
+            exCtx.fillStyle = warmNightMode ? '#2E231D' : '#FDF6EC';
+            exCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+            const dpr = window.devicePixelRatio || 1;
+            const gridStep = 28 * dpr;
+            exCtx.strokeStyle = warmNightMode ? 'rgba(247, 208, 138, 0.08)' : 'rgba(217, 119, 54, 0.12)';
+            exCtx.lineWidth = 1;
+            for (let gx = 0; gx < exportCanvas.width; gx += gridStep) {
+                exCtx.beginPath();
+                exCtx.moveTo(gx, 0);
+                exCtx.lineTo(gx, exportCanvas.height);
+                exCtx.stroke();
+            }
+            for (let gy = 0; gy < exportCanvas.height; gy += gridStep) {
+                exCtx.beginPath();
+                exCtx.moveTo(0, gy);
+                exCtx.lineTo(exportCanvas.width, gy);
+                exCtx.stroke();
+            }
+            exCtx.drawImage(canvas, 0, 0);
+
+            const fileName = `BDLab_sound_sim_${currentScene}.png`;
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+            exportCanvas.toBlob(async (blob) => {
+                if (!blob) return;
+                const file = new File([blob], fileName, { type: 'image/png' });
+
+                if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: '振動發聲與頻率模擬器(BD-Lab+)'
+                        });
+                        showToast('已開啟分享選單，可選擇「儲存影像」至相簿');
+                        return;
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                    }
+                }
+
+                if (isIOS) {
+                    snapshotPreviewImg.src = exportCanvas.toDataURL('image/png');
+                    snapshotPreviewModal.classList.remove('hidden');
+                    return;
+                }
+
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = url;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('已下載目前畫面截圖！');
+            }, 'image/png');
+        });
+
+        formulaBtn.addEventListener('click', () => formulaModal.classList.remove('hidden'));
+        document.getElementById('closeFormulaBtn').addEventListener('click', () => formulaModal.classList.add('hidden'));
+        document.getElementById('okFormulaBtn').addEventListener('click', () => formulaModal.classList.add('hidden'));
+
+        settingsBtn.addEventListener('click', () => {
+            settingsModal.classList.toggle('hidden');
+        });
+        document.getElementById('closeSettingsBtn').addEventListener('click', () => settingsModal.classList.add('hidden'));
+        document.getElementById('okSettingsBtn').addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+        function applyUiScale(pct) {
+            uiScale = Math.max(85, Math.min(140, pct));
+            document.documentElement.style.fontSize = `${(16 * uiScale) / 100}px`;
+            settingsTextScaleVal.textContent = `${uiScale}%`;
+            textScaleDownBtn.disabled = uiScale <= 85;
+            textScaleUpBtn.disabled = uiScale >= 140;
+            resizeCanvases();
+        }
+
+        settingsAmpSlider.addEventListener('input', (e) => {
+            syncAmpUI(Number(e.target.value));
+        });
+        settingsFreqSlider.addEventListener('input', (e) => {
+            frequency = Number(e.target.value);
+            settingsFreqVal.textContent = `${frequency} Hz`;
+        });
+        textScaleDownBtn.addEventListener('click', () => {
+            applyUiScale(uiScale - 5);
+        });
+        textScaleUpBtn.addEventListener('click', () => {
+            applyUiScale(uiScale + 5);
+        });
+
+        // ---------- 啟動 ----------
+        window.onload = function () {
+            applyUiScale(uiScale);
+            initParticles();
+            resizeCanvases();
+            updateSceneUI();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
